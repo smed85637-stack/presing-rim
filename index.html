@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Presing Rim - نظام إدارة ومحاسبة وفواتير لمحل البرسينغ والمغسلة">
+    <title>Presing Rim - نظام إدارة ومحاسبة البرسينغ</title>
+    <!-- Tailwind CSS للتحكم السريع في التصميم والتجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- مكتبة أيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- خطوط جوجل - خط Tajawal المخصص للعربية -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+        }
+        /* تصميم مخصص لشريط التمرير */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printReceiptModal, #printReceiptModal * {
+                visibility: visible;
+            }
+            #printReceiptModal {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- شريط التنقل العلوي -->
+    <header class="bg-gradient-to-r from-blue-700 to-sky-600 text-white shadow-lg no-print">
+        <div class="container mx-auto px-4 py-3 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/15 w-12 h-12 rounded-2xl backdrop-blur-md flex items-center justify-center border border-white/20 shadow-sm">
+                    <span class="text-white font-extrabold text-xl tracking-tight">PR</span>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide">Presing Rim</h1>
+                    <p class="text-xs text-sky-100">نظام إدارة ومحاسبة Presing Rim</p>
+                </div>
+            </div>
+            
+            <!-- أزرار التنقل السريعة -->
+            <nav class="flex flex-wrap gap-2">
+                <button onclick="switchTab('dashboard')" id="btn-dashboard" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all bg-white/20 text-white shadow-sm">
+                    <i class="fa-solid fa-chart-pie ml-1"></i> لوحة التحكم
+                </button>
+                <button onclick="switchTab('pos')" id="btn-pos" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all hover:bg-white/10 text-sky-100">
+                    <i class="fa-solid fa-cash-register ml-1"></i> فاتورة جديدة (كاشير)
+                </button>
+                <button onclick="switchTab('orders')" id="btn-orders" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all hover:bg-white/10 text-sky-100">
+                    <i class="fa-solid fa-list-check ml-1"></i> الطلبات الحالية 
+                    <span id="orders-badge" class="bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full mr-1">0</span>
+                </button>
+                <button onclick="switchTab('prices')" id="btn-prices" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all hover:bg-white/10 text-sky-100">
+                    <i class="fa-solid fa-tags ml-1"></i> قائمة الأسعار
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- محتوى التطبيق الرئيسي -->
+    <main class="flex-1 container mx-auto px-4 py-6 max-w-7xl no-print">
+        
+        <!-- ================= تبويب 1: لوحة التحكم (Dashboard) ================= -->
+        <section id="tab-dashboard" class="tab-content">
+            <!-- كروت المؤشرات المالية والتشغيلية -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <!-- إجمالي دخل اليوم -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400 font-medium">مبيعات اليوم</p>
+                        <h3 id="stat-today-income" class="text-2xl font-bold text-slate-800 mt-1">0.00 أوقية</h3>
+                    </div>
+                    <div class="bg-emerald-50 text-emerald-600 p-3 rounded-xl">
+                        <i class="fa-solid fa-wallet text-xl"></i>
+                    </div>
+                </div>
+
+                <!-- إجمالي الطلبات النشطة -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400 font-medium">طلبات قيد المعالجة</p>
+                        <h3 id="stat-active-orders" class="text-2xl font-bold text-slate-800 mt-1">0</h3>
+                    </div>
+                    <div class="bg-blue-50 text-blue-600 p-3 rounded-xl">
+                        <i class="fa-solid fa-spinner text-xl fa-spin-slow"></i>
+                    </div>
+                </div>
+
+                <!-- طلبات جاهزة للتسليم -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400 font-medium">طلبات جاهزة للتسليم</p>
+                        <h3 id="stat-ready-orders" class="text-2xl font-bold text-slate-800 mt-1">0</h3>
+                    </div>
+                    <div class="bg-amber-50 text-amber-600 p-3 rounded-xl">
+                        <i class="fa-solid fa-circle-check text-xl"></i>
+                    </div>
+                </div>
+
+                <!-- متوسط قيمة الفاتورة -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400 font-medium">مجموع مبيعات الشهر</p>
+                        <h3 id="stat-month-income" class="text-2xl font-bold text-slate-800 mt-1">0.00 أوقية</h3>
+                    </div>
+                    <div class="bg-purple-50 text-purple-600 p-3 rounded-xl">
+                        <i class="fa-solid fa-sack-dollar text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- طلبيات مستعجلة وتحديثات سريعة -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- أحدث الطلبات المستلمة -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 lg:col-span-2">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-blue-500"></i> أحدث العمليات النشطة
+                        </h3>
+                        <button onclick="switchTab('orders')" class="text-blue-600 hover:text-blue-800 text-xs font-semibold">عرض الكل <i class="fa-solid fa-arrow-left mr-1"></i></button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 border-b border-slate-100">
+                                    <th class="p-3 font-semibold">رقم الفاتورة</th>
+                                    <th class="p-3 font-semibold">العميل</th>
+                                    <th class="p-3 font-semibold">عدد القطع</th>
+                                    <th class="p-3 font-semibold">المبلغ</th>
+                                    <th class="p-3 font-semibold">الحالة</th>
+                                    <th class="p-3 font-semibold">الإجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-orders-table">
+                                <!-- سيتم تعبئتها ديناميكياً -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- إحصائيات ونسب خدمات المغسلة -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-simple text-sky-500"></i> توزيع الخدمات الأكثر طلباً
+                        </h3>
+                        <div class="space-y-4">
+                            <!-- غسيل وكوي -->
+                            <div>
+                                <div class="flex justify-between text-xs font-medium text-slate-500 mb-1">
+                                    <span>غسيل عادي وكي بالبخار</span>
+                                    <span id="service-pct-washpress">0%</span>
+                                </div>
+                                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                    <div id="service-bar-washpress" class="bg-blue-500 h-full rounded-full" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <!-- تنظيف جاف -->
+                            <div>
+                                <div class="flex justify-between text-xs font-medium text-slate-500 mb-1">
+                                    <span>تنظيف جاف (Dry Clean)</span>
+                                    <span id="service-pct-dryclean">0%</span>
+                                </div>
+                                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                    <div id="service-bar-dryclean" class="bg-purple-500 h-full rounded-full" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <!-- كوي فقط -->
+                            <div>
+                                <div class="flex justify-between text-xs font-medium text-slate-500 mb-1">
+                                    <span>كي بالبخار فقط</span>
+                                    <span id="service-pct-pressonly">0%</span>
+                                </div>
+                                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                    <div id="service-bar-pressonly" class="bg-amber-500 h-full rounded-full" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-sky-50 to-blue-50 p-4 rounded-xl border border-sky-100/50 mt-6">
+                        <p class="text-xs text-sky-800 font-semibold mb-1"><i class="fa-solid fa-lightbulb ml-1"></i> نصيحة اليوم الذكية:</p>
+                        <p class="text-[11px] text-sky-700 leading-relaxed">الالتزام بمواعيد تسليم الملابس ورش معطر مميز يزيد من رغبة العملاء في العودة بنسبة تتجاوز 40%!</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ================= تبويب 2: شاشة كاشير الفاتورة الجديدة (POS) ================= -->
+        <section id="tab-pos" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- عمود اختيار الملابس والخدمات (اليسار/المنتصف) -->
+                <div class="lg:col-span-8 space-y-4">
+                    <!-- تصنيفات سريعة للملابس -->
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-wrap gap-2 items-center">
+                        <span class="text-xs font-bold text-slate-400 ml-2">نوع الملبس:</span>
+                        <button onclick="filterItems('all')" class="category-filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-blue-600 text-white transition-all">الكل</button>
+                        <button onclick="filterItems('رجالي')" class="category-filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">رجالي</button>
+                        <button onclick="filterItems('نسائي')" class="category-filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">نسائي</button>
+                        <button onclick="filterItems('منزليات')" class="category-filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">منزليات وسجاد</button>
+                    </div>
+
+                    <!-- شبكة العناصر المتاحة -->
+                    <div id="pricing-items-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <!-- يتم إنشاؤها عبر الجافا سكربت ديناميكياً -->
+                    </div>
+                </div>
+
+                <!-- عمود الفاتورة الحالية وسلة المشتريات (اليمين) -->
+                <div class="lg:col-span-4">
+                    <div class="bg-white rounded-2xl shadow-md border border-slate-100 p-5 sticky top-6 flex flex-col justify-between min-h-[550px]">
+                        <div>
+                            <!-- تفاصيل العميل السريعة -->
+                            <div class="border-b border-slate-100 pb-3 mb-3">
+                                <h3 class="font-bold text-slate-800 text-sm mb-3 flex items-center justify-between">
+                                    <span><i class="fa-solid fa-file-invoice text-blue-500 ml-1"></i> الفاتورة الحالية</span>
+                                    <button onclick="clearCart()" class="text-red-500 hover:text-red-700 text-xs flex items-center gap-1">
+                                        <i class="fa-solid fa-trash-can"></i> إفراغ
+                                    </button>
+                                </h3>
+                                <div class="grid grid-cols-1 gap-2">
+                                    <input type="text" id="cust-name" placeholder="اسم العميل (مثال: محمد أحمد)" class="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                    <input type="text" id="cust-phone" placeholder="رقم هاتف الزبون لإرسال الفاتورة" class="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                    <input type="text" id="cust-whatsapp" placeholder="رقم واتساب الزبون إذا كان مختلفاً" class="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                </div>
+                            </div>
+
+                            <!-- سلة العناصر المضافة -->
+                            <div class="space-y-3 max-h-[220px] overflow-y-auto pr-1" id="cart-container">
+                                <!-- سلة فارغة بشكل افتراضي -->
+                                <div class="text-center py-8 text-slate-400">
+                                    <i class="fa-solid fa-shirt text-3xl mb-2 opacity-40"></i>
+                                    <p class="text-xs">السلة فارغة. اختر الملابس والخدمة للبدء</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- الحسابات الإجمالية وتأكيد الطلب -->
+                        <div class="border-t border-slate-100 pt-3 mt-4 space-y-3">
+                            <div class="flex justify-between items-center text-xs text-slate-500">
+                                <span>المجموع الفرعي:</span>
+                                <span id="cart-subtotal">0.00 أوقية</span>
+                            </div>
+                            <!-- خيار توصيل للمنزل -->
+                            <div class="flex justify-between items-center text-xs">
+                                <label class="flex items-center gap-2 cursor-pointer text-slate-600">
+                                    <input type="checkbox" id="delivery-checkbox" onchange="calculateCart()" class="rounded text-blue-600 focus:ring-blue-500">
+                                    <span>توصيل للمنزل (+100 أوقية)</span>
+                                </label>
+                                <span id="delivery-cost" class="text-slate-500">0.00 أوقية</span>
+                            </div>
+                            <div class="flex justify-between items-center text-xs">
+                                <label class="flex items-center gap-2 cursor-pointer text-slate-600">
+                                    <input type="checkbox" id="urgent-checkbox" onchange="calculateCart()" class="rounded text-red-600 focus:ring-red-500">
+                                    <span class="text-red-600 font-semibold"><i class="fa-solid fa-bolt"></i> طلب مستعجل (+25%)</span>
+                                </label>
+                            </div>
+                            <div class="flex justify-between items-center font-bold text-base text-slate-800 border-t border-dashed border-slate-100 pt-2">
+                                <span>المجموع الإجمالي:</span>
+                                <span id="cart-total" class="text-blue-600">0.00 أوقية</span>
+                            </div>
+
+                            <!-- تأكيد الطلب والدفع -->
+                            <button onclick="checkoutOrder()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-blue-500/20 text-sm transition-all flex items-center justify-center gap-2 mt-2">
+                                <i class="fa-solid fa-receipt"></i> تأكيد وحفظ الفاتورة
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- ================= تبويب 3: الطلبات الحالية وتتبع المغسلة ================= -->
+        <section id="tab-orders" class="tab-content hidden">
+            <!-- شريط البحث والتصفية -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="relative w-full md:w-80">
+                    <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                    </span>
+                    <input type="text" id="order-search" oninput="filterOrdersList()" placeholder="بحث باسم العميل، الهاتف أو الفاتورة..." class="w-full text-xs pr-9 pl-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500">
+                </div>
+                
+                <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                    <button onclick="filterOrdersByStatus('all')" class="status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white transition-all">الكل</button>
+                    <button onclick="filterOrdersByStatus('تم الاستلام')" class="status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">تم الاستلام</button>
+                    <button onclick="filterOrdersByStatus('جاري العمل')" class="status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">جاري العمل</button>
+                    <button onclick="filterOrdersByStatus('جاهز للتسليم')" class="status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">جاهز للتسليم</button>
+                    <button onclick="filterOrdersByStatus('تم التسليم')" class="status-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">تم التسليم</button>
+                </div>
+            </div>
+
+            <!-- قائمة الطلبيات المتوفرة -->
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="orders-cards-container">
+                <!-- سيتم ملؤها عبر الكود -->
+            </div>
+        </section>
+
+
+        <!-- ================= تبويب 4: قائمة الأسعار وتعديلها ================= -->
+        <section id="tab-prices" class="tab-content hidden">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-tags text-sky-500 ml-1"></i> قائمة تسعير الملابس والخدمات</h2>
+                        <p class="text-xs text-slate-400">يمكنك تعديل أسعار الخدمات المتاحة هنا أو إضافة بنود جديدة لتظهر مباشرة في شاشة الكاشير.</p>
+                    </div>
+                    <!-- زر إضافة خدمة جديدة -->
+                    <button onclick="openAddPriceModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-emerald-500/10 flex items-center gap-1 transition-all">
+                        <i class="fa-solid fa-plus"></i> إضافة عنصر/خدمة جديد
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 border-b border-slate-100">
+                                <th class="p-3 font-bold">اسم القطعة</th>
+                                <th class="p-3 font-bold">التصنيف</th>
+                                <th class="p-3 font-bold">غسيل وكوي بالبخار (أوقية)</th>
+                                <th class="p-3 font-bold">كي بالبخار فقط (أوقية)</th>
+                                <th class="p-3 font-bold">تنظيف جاف Dry Clean (أوقية)</th>
+                                <th class="p-3 font-bold text-center">خيارات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="prices-table-body">
+                            <!-- سيتم ملؤها بالجافا سكربت -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- تذييل الصفحة -->
+    <footer class="bg-slate-800 text-slate-400 text-center py-4 text-xs border-t border-slate-700 mt-12 no-print">
+        <p>© 2026 Presing Rim - نظام إدارة ومحاسبة Presing Rim. جميع الحقوق محفوظة.</p>
+    </footer>
+
+
+    <!-- ================= نافذة معاينة وطباعة الفاتورة (Modal) ================= -->
+    <div id="receiptModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center hidden no-print">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4 relative overflow-hidden">
+            <!-- خلفية للتصميم الجمالي -->
+            <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-blue-600 to-sky-400"></div>
+            
+            <!-- محتوى الفاتورة القابل للطباعة -->
+            <div id="printReceiptModal" class="p-1">
+                <div class="text-center border-b border-dashed border-slate-200 pb-4 mb-4">
+                    <h2 class="text-xl font-extrabold text-slate-800 flex items-center justify-center gap-2">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-blue-600 text-white text-xs font-extrabold">PR</span>
+                        Presing Rim
+                    </h2>
+                    <p class="text-[11px] text-slate-400 mt-1">نواكشوط - موريتانيا</p>
+                    <p class="text-[11px] text-slate-400">هاتف: 37929637</p>
+                    <p class="text-[11px] text-emerald-600 font-bold flex items-center justify-center gap-1">
+                        <i class="fa-brands fa-whatsapp"></i> واتساب: 37929637
+                    </p>
+                </div>
+
+                <div class="text-xs text-slate-600 space-y-1.5 mb-4">
+                    <div class="flex justify-between">
+                        <span class="font-semibold text-slate-400">رقم الفاتورة:</span>
+                        <span id="rec-id" class="font-bold text-slate-700"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="font-semibold text-slate-400">التاريخ والوقت:</span>
+                        <span id="rec-date" class="font-medium text-slate-700"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="font-semibold text-slate-400">العميل:</span>
+                        <span id="rec-client" class="font-bold text-slate-700"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="font-semibold text-slate-400">رقم الزبون:</span>
+                        <span id="rec-phone" class="font-medium text-slate-700"></span>
+                    </div>
+                    <div id="rec-whatsapp-row" class="flex justify-between hidden">
+                        <span class="font-semibold text-slate-400">واتساب الزبون:</span>
+                        <span id="rec-whatsapp" class="font-medium text-slate-700"></span>
+                    </div>
+                </div>
+
+                <!-- جدول العناصر المشتراة -->
+                <table class="w-full text-xs text-right mb-4">
+                    <thead>
+                        <tr class="border-b border-slate-100 text-slate-400 font-bold">
+                            <th class="pb-2">البند / الخدمة</th>
+                            <th class="pb-2 text-center">الكمية</th>
+                            <th class="pb-2 text-left">السعر</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rec-items-body" class="text-slate-700 divide-y divide-slate-50">
+                        <!-- ديناميكي -->
+                    </tbody>
+                </table>
+
+                <!-- الملخص المالي -->
+                <div class="border-t border-dashed border-slate-200 pt-3 space-y-1.5 text-xs text-slate-600 mb-4">
+                    <div class="flex justify-between">
+                        <span>المجموع الفرعي:</span>
+                        <span id="rec-subtotal"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>رسوم التوصيل:</span>
+                        <span id="rec-delivery"></span>
+                    </div>
+                    <div id="rec-urgent-row" class="flex justify-between text-red-600 font-bold hidden">
+                        <span>رسوم طلب مستعجل (25%+):</span>
+                        <span id="rec-urgent"></span>
+                    </div>
+                    <div class="flex justify-between font-extrabold text-sm text-slate-800 border-t border-slate-100 pt-2">
+                        <span>المجموع الكلي:</span>
+                        <span id="rec-total" class="text-blue-600"></span>
+                    </div>
+                </div>
+
+                <div class="text-center text-[10px] text-slate-400 mt-6 pt-4 border-t border-slate-100">
+                    <p class="font-medium">شكراً لتعاملكم معنا!</p>
+                    <p class="mt-0.5 text-emerald-600 font-bold">للاستفسار أو متابعة الطلب عبر واتساب: 37929637</p>
+                    <p class="mt-0.5">الملابس غير المستلمة خلال 30 يوماً غير مسؤولة عنها المغسلة.</p>
+                </div>
+            </div>
+
+            <!-- أزرار الإجراءات داخل النافذة المنبثقة -->
+            <div class="grid grid-cols-1 gap-2 mt-6 no-print">
+                <button id="send-whatsapp-btn" onclick="sendInvoiceWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/10">
+                    <i class="fa-brands fa-whatsapp"></i> إرسال الفاتورة للزبون عبر واتساب
+                </button>
+                <div class="flex gap-2">
+                    <button onclick="window.print()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-blue-500/10">
+                        <i class="fa-solid fa-print"></i> طباعة الفاتورة
+                    </button>
+                    <button onclick="closeReceiptModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-2.5 px-4 rounded-xl text-xs transition-all">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ================= نافذة إضافة عنصر تسعير جديد (Modal) ================= -->
+    <div id="priceModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center hidden no-print">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4 relative overflow-hidden">
+            <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-emerald-600 to-teal-400"></div>
+            
+            <h3 class="font-bold text-slate-800 text-base mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-tags text-emerald-500"></i> إضافة قطعة / خدمة جديدة لقائمة الأسعار
+            </h3>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">اسم الملبس / القطعة</label>
+                    <input type="text" id="add-item-name" placeholder="مثال: دراعة، ثوب، ملحفة، بطانية" class="w-full text-xs px-3 py-2.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">تصنيف القطعة</label>
+                    <select id="add-item-cat" class="w-full text-xs px-3 py-2.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                        <option value="رجالي">رجالي</option>
+                        <option value="نسائي">نسائي</option>
+                        <option value="منزليات">منزليات وسجاد</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">غسيل وكوي (أوقية)</label>
+                        <input type="number" step="0.5" id="add-item-p1" placeholder="مثال: 100" class="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">كوي فقط (أوقية)</label>
+                        <input type="number" step="0.5" id="add-item-p2" placeholder="مثال: 50" class="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">تنظيف جاف (أوقية)</label>
+                        <input type="number" step="0.5" id="add-item-p3" placeholder="مثال: 250" class="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-2 mt-6">
+                <button onclick="saveNewItemPrice()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/10">
+                    <i class="fa-solid fa-floppy-disk"></i> حفظ وإضافة
+                </button>
+                <button onclick="closeAddPriceModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-2.5 px-4 rounded-xl text-xs transition-all">
+                    إلغاء
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- جافا سكربت التفاعلي للنظام -->
+    <script>
+        // ================= بيانات قائمة الأسعار الافتراضية بالعملة الموريتانية (أوقية جديدة MRU) =================
+        let priceList = [
+            { id: 1, name: "دراعة موريتانية ممتازة", category: "رجالي", washPress: 150.00, pressOnly: 80.00, dryClean: 300.00 },
+            { id: 2, name: "ملحفة نسائية ناعمة", category: "نسائي", washPress: 100.00, pressOnly: 50.00, dryClean: 200.00 },
+            { id: 3, name: "بدلة رسمية قطعتين", category: "رجالي", washPress: 250.00, pressOnly: 150.00, dryClean: 400.00 },
+            { id: 4, name: "ثوب / قميص عادي", category: "رجالي", washPress: 80.00, pressOnly: 40.00, dryClean: 150.00 },
+            { id: 5, name: "فستان سهرة دقيق", category: "نسائي", washPress: 350.00, pressOnly: 200.00, dryClean: 600.00 },
+            { id: 6, name: "بطانية مقاس كبير كينج", category: "منزليات", washPress: 450.00, pressOnly: 0.00, dryClean: 600.00 },
+            { id: 7, name: "حصير أو سجاد متوسط", category: "منزليات", washPress: 400.00, pressOnly: 200.00, dryClean: 700.00 },
+            { id: 8, name: "جاكيت شتوي ثقيل", category: "رجالي", washPress: 200.00, pressOnly: 100.00, dryClean: 350.00 }
+        ];
+
+        // ================= بيانات الطلبيات الافتراضية للتشغيل الأول =================
+        let orders = [
+            {
+                id: "INV-1024",
+                date: "2026-06-05 14:32",
+                clientName: "أحمد سالم ولد محمد",
+                clientPhone: "46778899",
+                items: [
+                    { name: "دراعة موريتانية ممتازة (غسيل وكوي)", qty: 2, price: 150.00 },
+                    { name: "ملحفة نسائية ناعمة (كوي فقط)", qty: 2, price: 50.00 }
+                ],
+                subtotal: 400.00,
+                delivery: 0,
+                urgent: false,
+                total: 400.00,
+                status: "جاري العمل"
+            },
+            {
+                id: "INV-1025",
+                date: "2026-06-06 10:15",
+                clientName: "فاطمة بنت اعلي",
+                clientPhone: "36554433",
+                items: [
+                    { name: "فستان سهرة دقيق (تنظيف جاف)", qty: 1, price: 600.00 }
+                ],
+                subtotal: 600.00,
+                delivery: 100.00,
+                urgent: true,
+                total: 850.00,
+                status: "جاهز للتسليم"
+            },
+            {
+                id: "INV-1026",
+                date: "2026-06-06 18:00",
+                clientName: "المصطفى ولد بونا",
+                clientPhone: "22443322",
+                items: [
+                    { name: "بطانية مقاس كبير كينج (غسيل وكوي)", qty: 1, price: 450.00 }
+                ],
+                subtotal: 450.00,
+                delivery: 0,
+                urgent: false,
+                total: 450.00,
+                status: "تم الاستلام"
+            }
+        ];
+
+        // سلة المشتريات الحالية (POS)
+        let cart = [];
+        let currentCategoryFilter = 'all';
+        let currentStatusFilter = 'all';
+        let currentReceiptOrderId = null;
+
+        // تهيئة وحمل البيانات عند التحميل الأول
+        window.onload = function() {
+            // استعادة البيانات من التخزين المحلي إن وجدت، أو كتابتها لأول مرة
+            if (localStorage.getItem('pressing_prices')) {
+                priceList = JSON.parse(localStorage.getItem('pressing_prices'));
+            } else {
+                localStorage.setItem('pressing_prices', JSON.stringify(priceList));
+            }
+
+            if (localStorage.getItem('pressing_orders')) {
+                orders = JSON.parse(localStorage.getItem('pressing_orders'));
+            } else {
+                localStorage.setItem('pressing_orders', JSON.stringify(orders));
+            }
+
+            // بناء العناصر في الشاشة
+            initPOSGrid();
+            renderPricesTable();
+            updateDashboard();
+            renderOrdersList();
+        };
+
+        // تحديث وإعادة بناء واجهة لوحة التحكم (الرئيسية)
+        function updateDashboard() {
+            const today = new Date().toISOString().split('T')[0];
+            let todayIncome = 0;
+            let monthIncome = 0;
+            let activeCount = 0;
+            let readyCount = 0;
+
+            let washpressCount = 0;
+            let drycleanCount = 0;
+            let pressonlyCount = 0;
+            let totalServicesCount = 0;
+
+            orders.forEach(order => {
+                const orderDateStr = order.date.split(' ')[0];
+                
+                // حساب مبيعات اليوم
+                if (orderDateStr === today) {
+                    todayIncome += order.total;
+                }
+                
+                // حساب مبيعات الشهر (يونيو 2026 كمثال أو الحالي)
+                if (orderDateStr.startsWith("2026-06")) {
+                    monthIncome += order.total;
+                }
+
+                // حساب الحالات
+                if (order.status === "تم الاستلام" || order.status === "جاري العمل") {
+                    activeCount++;
+                } else if (order.status === "جاهز للتسليم") {
+                    readyCount++;
+                }
+
+                // حساب الخدمات الأكثر طلباً من بنود الفاتورة
+                order.items.forEach(item => {
+                    totalServicesCount += item.qty;
+                    if (item.name.includes("غسيل") || item.name.includes("غسيل وكوي")) {
+                        washpressCount += item.qty;
+                    } else if (item.name.includes("جاف") || item.name.includes("Dry")) {
+                        drycleanCount += item.qty;
+                    } else if (item.name.includes("كوي فقط")) {
+                        pressonlyCount += item.qty;
+                    }
+                });
+            });
+
+            // عرض المبالغ والمؤشرات بالأوقية الموريتانية
+            document.getElementById('stat-today-income').innerText = todayIncome.toFixed(2) + " أوقية";
+            document.getElementById('stat-active-orders').innerText = activeCount;
+            document.getElementById('stat-ready-orders').innerText = readyCount;
+            document.getElementById('stat-month-income').innerText = monthIncome.toFixed(2) + " أوقية";
+            document.getElementById('orders-badge').innerText = activeCount + readyCount;
+
+            // حساب النسب المئوية للخدمات
+            if (totalServicesCount > 0) {
+                const wpPct = Math.round((washpressCount / totalServicesCount) * 100);
+                const dcPct = Math.round((drycleanCount / totalServicesCount) * 100);
+                const poPct = Math.round((pressonlyCount / totalServicesCount) * 100);
+
+                document.getElementById('service-pct-washpress').innerText = wpPct + "%";
+                document.getElementById('service-bar-washpress').style.width = wpPct + "%";
+
+                document.getElementById('service-pct-dryclean').innerText = dcPct + "%";
+                document.getElementById('service-bar-dryclean').style.width = dcPct + "%";
+
+                document.getElementById('service-pct-pressonly').innerText = poPct + "%";
+                document.getElementById('service-bar-pressonly').style.width = poPct + "%";
+            }
+
+            // تعبئة جدول أحدث العمليات النشطة
+            const recentTable = document.getElementById('recent-orders-table');
+            recentTable.innerHTML = '';
+            
+            const activeOrders = orders.filter(o => o.status !== "تم التسليم").slice(-4).reverse();
+            
+            if (activeOrders.length === 0) {
+                recentTable.innerHTML = `<tr><td colspan="6" class="text-center p-4 text-slate-400 text-xs">لا توجد عمليات نشطة حالياً</td></tr>`;
+                return;
+            }
+
+            activeOrders.forEach(o => {
+                let badgeClass = "bg-blue-100 text-blue-700";
+                if (o.status === "تم الاستلام") badgeClass = "bg-slate-100 text-slate-600";
+                if (o.status === "جاهز للتسليم") badgeClass = "bg-amber-100 text-amber-700";
+
+                const row = `
+                    <tr class="border-b border-slate-50 hover:bg-slate-50/50">
+                        <td class="p-3 font-bold text-slate-700 text-xs">${o.id}</td>
+                        <td class="p-3 text-xs">
+                            <div class="font-medium text-slate-800">${o.clientName}</div>
+                            <div class="text-[10px] text-slate-400">${o.clientPhone || 'بدون هاتف'}</div>
+                        </td>
+                        <td class="p-3 text-xs text-slate-500">${o.items.reduce((sum, item) => sum + item.qty, 0)} قطع</td>
+                        <td class="p-3 font-bold text-slate-700 text-xs">${o.total.toFixed(2)} أوقية</td>
+                        <td class="p-3 text-xs">
+                            <span class="px-2 py-1 rounded-full text-[10px] font-bold ${badgeClass}">${o.status}</span>
+                        </td>
+                        <td class="p-3 text-xs">
+                            <button onclick="viewReceipt('${o.id}')" class="text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1">
+                                <i class="fa-solid fa-file-invoice"></i> الفاتورة
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                recentTable.innerHTML += row;
+            });
+        }
+
+        // تنقل سريع بين التبويبات والمشاهد
+        function switchTab(tabId) {
+            // إخفاء كل محتوى التبويبات
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.add('hidden');
+            });
+            // إظهار التبويب المطلوب
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+            // تعديل أسلوب الأزرار النشطة وغير النشطة
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white/20', 'text-white', 'shadow-sm');
+                btn.classList.add('hover:bg-white/10', 'text-sky-100');
+            });
+            const activeBtn = document.getElementById('btn-' + tabId);
+            if (activeBtn) {
+                activeBtn.classList.remove('hover:bg-white/10', 'text-sky-100');
+                activeBtn.classList.add('bg-white/20', 'text-white', 'shadow-sm');
+            }
+
+            // تحديث لوحة التحكم دورياً عند العودة لها
+            if (tabId === 'dashboard') {
+                updateDashboard();
+            } else if (tabId === 'orders') {
+                renderOrdersList();
+            }
+        }
+
+        // ================= كود كاشير الـ POS وإضافة فواتير =================
+
+        // تصفية أجهزة وبنود الكاشير
+        function filterItems(category) {
+            currentCategoryFilter = category;
+            
+            // تحديث شكل أزرار التصنيف
+            document.querySelectorAll('.category-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            });
+            
+            event.target.classList.remove('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            event.target.classList.add('bg-blue-600', 'text-white');
+
+            initPOSGrid();
+        }
+
+        // بناء لوحة الملابس والخدمات المتوفرة في الكاشير
+        function initPOSGrid() {
+            const grid = document.getElementById('pricing-items-grid');
+            grid.innerHTML = '';
+
+            const filtered = currentCategoryFilter === 'all' 
+                ? priceList 
+                : priceList.filter(item => item.category === currentCategoryFilter);
+
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-blue-400 hover:shadow-md transition-all flex flex-col justify-between";
+                
+                let icon = "fa-shirt";
+                if (item.category === "نسائي") icon = "fa-person-dress";
+                if (item.category === "منزليات") icon = "fa-rug";
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">${item.category}</span>
+                            <i class="fa-solid ${icon} text-slate-300 text-lg"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-800 text-sm mb-3">${item.name}</h4>
+                    </div>
+                    <div class="space-y-1.5 pt-2 border-t border-slate-50">
+                        ${item.washPress > 0 ? `
+                            <button onclick="addToCart(${item.id}, 'غسيل وكوي', ${item.washPress})" class="w-full bg-slate-50 hover:bg-blue-50 hover:text-blue-600 text-[11px] text-slate-600 py-1 px-2 rounded-lg text-right flex justify-between items-center transition-all">
+                                <span>غسيل وكوي بالبخار</span>
+                                <span class="font-bold">${item.washPress.toFixed(2)} أوقية</span>
+                            </button>
+                        ` : ''}
+                        ${item.pressOnly > 0 ? `
+                            <button onclick="addToCart(${item.id}, 'كوي فقط', ${item.pressOnly})" class="w-full bg-slate-50 hover:bg-amber-50 hover:text-amber-600 text-[11px] text-slate-600 py-1 px-2 rounded-lg text-right flex justify-between items-center transition-all">
+                                <span>كوي فقط بالبخار</span>
+                                <span class="font-bold">${item.pressOnly.toFixed(2)} أوقية</span>
+                            </button>
+                        ` : ''}
+                        ${item.dryClean > 0 ? `
+                            <button onclick="addToCart(${item.id}, 'تنظيف جاف', ${item.dryClean})" class="w-full bg-slate-50 hover:bg-purple-50 hover:text-purple-600 text-[11px] text-slate-600 py-1 px-2 rounded-lg text-right flex justify-between items-center transition-all">
+                                <span>تنظيف جاف Dry Clean</span>
+                                <span class="font-bold">${item.dryClean.toFixed(2)} أوقية</span>
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // إضافة بند إلى سلة الفاتورة
+        function addToCart(itemId, serviceName, price) {
+            const item = priceList.find(p => p.id === itemId);
+            if (!item) return;
+
+            const cartItemName = `${item.name} (${serviceName})`;
+            const existing = cart.find(c => c.fullName === cartItemName);
+
+            if (existing) {
+                existing.qty++;
+            } else {
+                cart.push({
+                    id: item.id,
+                    name: item.name,
+                    service: serviceName,
+                    fullName: cartItemName,
+                    qty: 1,
+                    price: price
+                });
+            }
+
+            renderCart();
+        }
+
+        // تغيير كمية بند في السلة
+        function updateCartQty(fullName, delta) {
+            const index = cart.findIndex(c => c.fullName === fullName);
+            if (index === -1) return;
+
+            cart[index].qty += delta;
+            if (cart[index].qty <= 0) {
+                cart.splice(index, 1);
+            }
+            renderCart();
+        }
+
+        // إفراغ السلة بالكامل
+        function clearCart() {
+            cart = [];
+            document.getElementById('cust-name').value = '';
+            document.getElementById('cust-phone').value = '';
+            document.getElementById('delivery-checkbox').checked = false;
+            document.getElementById('urgent-checkbox').checked = false;
+            renderCart();
+        }
+
+        // حساب وإخراج مجاميع سلة الكاشير
+        function calculateCart() {
+            let subtotal = 0;
+            cart.forEach(item => {
+                subtotal += item.price * item.qty;
+            });
+
+            // رسوم التوصيل إن وجدت (100 أوقية جديدة)
+            const hasDelivery = document.getElementById('delivery-checkbox').checked;
+            const deliveryCost = hasDelivery ? 100.00 : 0.00;
+
+            // رسوم الطلب المستعجل
+            const isUrgent = document.getElementById('urgent-checkbox').checked;
+            const urgentCost = isUrgent ? (subtotal * 0.25) : 0;
+
+            const total = subtotal + deliveryCost + urgentCost;
+
+            // كتابتها في الواجهة
+            document.getElementById('cart-subtotal').innerText = subtotal.toFixed(2) + " أوقية";
+            document.getElementById('delivery-cost').innerText = deliveryCost.toFixed(2) + " أوقية";
+            document.getElementById('cart-total').innerText = total.toFixed(2) + " أوقية";
+
+            return { subtotal, deliveryCost, urgentCost, total };
+        }
+
+        // بناء وعرض سلة المشتريات الحالية
+        function renderCart() {
+            const container = document.getElementById('cart-container');
+            container.innerHTML = '';
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-slate-400">
+                        <i class="fa-solid fa-shirt text-3xl mb-2 opacity-40"></i>
+                        <p class="text-xs">السلة فارغة. اختر الملابس والخدمة للبدء</p>
+                    </div>
+                `;
+                calculateCart();
+                return;
+            }
+
+            cart.forEach(item => {
+                let textCol = "text-blue-600 bg-blue-50";
+                if (item.service === "كوي فقط") textCol = "text-amber-600 bg-amber-50";
+                if (item.service === "تنظيف جاف") textCol = "text-purple-600 bg-purple-50";
+
+                const cartRow = `
+                    <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-100">
+                        <div class="flex-1 min-w-0 ml-2">
+                            <h5 class="text-xs font-bold text-slate-800 truncate">${item.name}</h5>
+                            <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded mt-1 ${textCol}">${item.service}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <!-- التحكم بالكمية -->
+                            <div class="flex items-center bg-white border border-slate-200 rounded-lg overflow-hidden">
+                                <button onclick="updateCartQty('${item.fullName}', -1)" class="px-2 py-1 text-xs hover:bg-slate-100 text-slate-500 font-bold">-</button>
+                                <span class="px-2 text-xs font-bold text-slate-700">${item.qty}</span>
+                                <button onclick="updateCartQty('${item.fullName}', 1)" class="px-2 py-1 text-xs hover:bg-slate-100 text-slate-500 font-bold">+</button>
+                            </div>
+                            <div class="text-left min-w-[60px]">
+                                <span class="text-xs font-bold text-slate-700">${(item.price * item.qty).toFixed(2)} أوقية</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cartRow;
+            });
+
+            calculateCart();
+        }
+
+        // إنهاء الفاتورة وحفظها وتوليد رقم عشوائي
+        function checkoutOrder() {
+            if (cart.length === 0) {
+                showNotification("يرجى إضافة عناصر إلى الفاتورة أولاً!", "error");
+                return;
+            }
+
+            const clientName = document.getElementById('cust-name').value.trim() || "عميل عام";
+            const clientPhone = document.getElementById('cust-phone').value.trim();
+            const clientWhatsapp = document.getElementById('cust-whatsapp').value.trim();
+
+            const calcs = calculateCart();
+            const invNumber = "INV-" + Math.floor(1000 + Math.random() * 9000);
+
+            const now = new Date();
+            const dateStr = now.toISOString().replace('T', ' ').substring(0, 16);
+
+            const isUrgent = document.getElementById('urgent-checkbox').checked;
+
+            const newOrder = {
+                id: invNumber,
+                date: dateStr,
+                clientName: clientName,
+                clientPhone: clientPhone,
+                clientWhatsapp: clientWhatsapp,
+                items: cart.map(c => ({ name: c.fullName, qty: c.qty, price: c.price })),
+                subtotal: calcs.subtotal,
+                delivery: calcs.deliveryCost,
+                urgent: isUrgent,
+                total: calcs.total,
+                status: "تم الاستلام"
+            };
+
+            // حفظ الطلب في مصفوفة الطلبات وتخزينها محلياً
+            orders.push(newOrder);
+            localStorage.setItem('pressing_orders', JSON.stringify(orders));
+
+            // إفراغ سلة الكاشير
+            clearCart();
+            showNotification("تم إصدار وحفظ الفاتورة بنجاح!", "success");
+
+            // فتح تفاصيل الفاتورة مباشرة للطباعة
+            viewReceipt(invNumber);
+            updateDashboard();
+        }
+
+
+        // ================= كود استعراض وطباعة الفاتورة والتحكم بالنوافذ (Modals) =================
+
+        // إظهار فاتورة محددة في مودال الطباعة والمعاينة
+        function viewReceipt(orderId) {
+            currentReceiptOrderId = orderId;
+            const o = orders.find(ord => ord.id === orderId);
+            if (!o) return;
+
+            document.getElementById('rec-id').innerText = o.id;
+            document.getElementById('rec-date').innerText = o.date;
+            document.getElementById('rec-client').innerText = o.clientName;
+            document.getElementById('rec-phone').innerText = o.clientPhone || "غير مسجل";
+            
+            const waRow = document.getElementById('rec-whatsapp-row');
+            if (o.clientWhatsapp && o.clientWhatsapp !== "") {
+                waRow.classList.remove('hidden');
+                document.getElementById('rec-whatsapp').innerText = o.clientWhatsapp;
+            } else {
+                waRow.classList.add('hidden');
+            }
+
+            // تعبئة جدول الفاتورة
+            const itemsBody = document.getElementById('rec-items-body');
+            itemsBody.innerHTML = '';
+            
+            o.items.forEach(item => {
+                const row = `
+                    <tr class="border-b border-slate-50">
+                        <td class="py-2 text-right">
+                            <span class="font-medium text-slate-800 block">${item.name.split(' (')[0]}</span>
+                            <span class="text-[10px] text-slate-400 font-medium">${item.name.substring(item.name.indexOf('('))}</span>
+                        </td>
+                        <td class="py-2 text-center font-bold text-slate-700">${item.qty}</td>
+                        <td class="py-2 text-left font-bold text-slate-700">${(item.price * item.qty).toFixed(2)} أوقية</td>
+                    </tr>
+                `;
+                itemsBody.innerHTML += row;
+            });
+
+            // تعبئة البيانات المالية للفاتورة في المودال
+            document.getElementById('rec-subtotal').innerText = o.subtotal.toFixed(2) + " أوقية";
+            document.getElementById('rec-delivery').innerText = o.delivery.toFixed(2) + " أوقية";
+
+            const urgentRow = document.getElementById('rec-urgent-row');
+            if (o.urgent) {
+                urgentRow.classList.remove('hidden');
+                const uCost = o.subtotal * 0.25;
+                document.getElementById('rec-urgent').innerText = uCost.toFixed(2) + " أوقية";
+            } else {
+                urgentRow.classList.add('hidden');
+            }
+
+            document.getElementById('rec-total').innerText = o.total.toFixed(2) + " أوقية";
+
+            // فتح نافذة المعاينة
+            document.getElementById('receiptModal').classList.remove('hidden');
+        }
+
+
+        // إرسال الفاتورة للزبون عبر واتساب حسب رقم الزبون المسجل في الفاتورة
+        function sendInvoiceWhatsApp() {
+            if (!currentReceiptOrderId) {
+                showNotification("لم يتم تحديد الفاتورة الحالية!", "error");
+                return;
+            }
+
+            const o = orders.find(ord => ord.id === currentReceiptOrderId);
+            if (!o) {
+                showNotification("لم يتم العثور على الفاتورة!", "error");
+                return;
+            }
+
+            // نعتمد على رقم واتساب الزبون إن وُجد، وإلا رقم الهاتف العادي
+            let phone = (o.clientWhatsapp && o.clientWhatsapp.trim() !== "") ? o.clientWhatsapp : o.clientPhone;
+
+            if (!phone || phone.trim() === "") {
+                showNotification("لا يوجد رقم زبون في هذه الفاتورة لإرسالها عبر واتساب!", "error");
+                return;
+            }
+
+            // تنظيف الرقم وتحويله لصيغة واتساب. إذا كان الرقم موريتانياً 8 أرقام نضيف 222
+            phone = phone.toString().replace(/[^\d+]/g, "");
+            if (phone.startsWith("+")) {
+                phone = phone.substring(1);
+            }
+            if (phone.length === 8) {
+                phone = "222" + phone;
+            }
+
+            const itemsText = o.items.map(item => {
+                return `- ${item.name} × ${item.qty}: ${(item.price * item.qty).toFixed(2)} أوقية`;
+            }).join("\\n");
+
+            const urgentText = o.urgent ? `\\nرسوم الاستعجال: ${(o.subtotal * 0.25).toFixed(2)} أوقية` : "";
+
+            const message = `السلام عليكم ${o.clientName || "زبوننا الكريم"}،\\n\\n` +
+                `هذه فاتورتكم من Presing Rim:\\n` +
+                `رقم الفاتورة: ${o.id}\\n` +
+                `التاريخ: ${o.date}\\n` +
+                `حالة الطلب: ${o.status}\\n\\n` +
+                `تفاصيل الطلب:\\n${itemsText}\\n\\n` +
+                `المجموع الفرعي: ${o.subtotal.toFixed(2)} أوقية\\n` +
+                `التوصيل: ${o.delivery.toFixed(2)} أوقية` +
+                `${urgentText}\\n` +
+                `المجموع الكلي: ${o.total.toFixed(2)} أوقية\\n\\n` +
+                `شكراً لتعاملكم مع Presing Rim.`;
+
+            const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+            window.open(url, "_blank");
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('receiptModal').classList.add('hidden');
+        }
+
+
+        // ================= إدارة وتحديث الطلبات الحالية والبحث =================
+
+        // تغيير وتصفية الطلبات بناء على حالتها
+        function filterOrdersByStatus(status) {
+            currentStatusFilter = status;
+
+            // تغيير نمط أزرار التصفية لتتطابق مع الاختيار
+            document.querySelectorAll('.status-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-800', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            });
+            event.target.classList.remove('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            event.target.classList.add('bg-slate-800', 'text-white');
+
+            renderOrdersList();
+        }
+
+        // تصفية حية عند الكتابة في شريط البحث
+        function filterOrdersList() {
+            renderOrdersList();
+        }
+
+        // بناء كروت الطلبيات في قائمة التتبع والمتابعة
+        function renderOrdersList() {
+            const container = document.getElementById('orders-cards-container');
+            container.innerHTML = '';
+
+            const searchQuery = document.getElementById('order-search').value.toLowerCase().trim();
+
+            let filtered = orders;
+
+            // تطبيق فلتر الحالة
+            if (currentStatusFilter !== 'all') {
+                filtered = filtered.filter(o => o.status === currentStatusFilter);
+            }
+
+            // تطبيق فلتر البحث بالاسم والهاتف ورقم الفاتورة
+            if (searchQuery !== '') {
+                filtered = filtered.filter(o => 
+                    o.clientName.toLowerCase().includes(searchQuery) || 
+                    (o.clientPhone && o.clientPhone.includes(searchQuery)) ||
+                    o.id.toLowerCase().includes(searchQuery)
+                );
+            }
+
+            // عكس مصفوفة الطلبات لتظهر الأحدث أولاً
+            filtered = [...filtered].reverse();
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-100 text-slate-400">
+                        <i class="fa-solid fa-folder-open text-4xl mb-3 opacity-40"></i>
+                        <p class="text-sm">لا توجد طلبيات مطابقة للبحث أو الفلترة المحددة</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(o => {
+                // تلوين حسب الحالة
+                let borderCol = "border-slate-100";
+                let statusBadge = "bg-slate-100 text-slate-600";
+                if (o.status === "تم الاستلام") borderCol = "border-r-4 border-r-slate-400";
+                if (o.status === "جاري العمل") {
+                    borderCol = "border-r-4 border-r-blue-500";
+                    statusBadge = "bg-blue-100 text-blue-700";
+                }
+                if (o.status === "جاهز للتسليم") {
+                    borderCol = "border-r-4 border-r-amber-500";
+                    statusBadge = "bg-amber-100 text-amber-700";
+                }
+                if (o.status === "تم التسليم") {
+                    borderCol = "border-r-4 border-r-emerald-500";
+                    statusBadge = "bg-emerald-100 text-emerald-700";
+                }
+
+                // حساب إجمالي القطع في الفاتورة
+                const totalPieces = o.items.reduce((sum, item) => sum + item.qty, 0);
+
+                const card = `
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 ${borderCol} flex flex-col justify-between hover:shadow-md transition-all">
+                        <div>
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <span class="text-xs font-bold text-slate-700">${o.id}</span>
+                                    <span class="block text-[10px] text-slate-400 mt-0.5">${o.date}</span>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${statusBadge}">${o.status}</span>
+                            </div>
+
+                            <div class="mb-4">
+                                <h4 class="font-bold text-slate-800 text-sm">${o.clientName}</h4>
+                                <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
+                                    <i class="fa-solid fa-phone"></i> ${o.clientPhone || 'بدون رقم اتصال'}
+                                </p>
+                            </div>
+
+                            <!-- قائمة مصغرة بالملابس المطلوبة -->
+                            <div class="bg-slate-50/50 p-2.5 rounded-xl text-xs space-y-1 text-slate-500 mb-4 max-h-[85px] overflow-y-auto">
+                                ${o.items.map(item => `
+                                    <div class="flex justify-between">
+                                        <span>• ${item.name}</span>
+                                        <span class="font-bold">x${item.qty}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center text-xs font-semibold text-slate-800 border-t border-slate-50 pt-3 mb-4">
+                                <span>إجمالي الفاتورة (${totalPieces} قطع):</span>
+                                <span class="text-blue-600 font-bold">${o.total.toFixed(2)} أوقية</span>
+                            </div>
+
+                            <!-- أدوات تعديل الحالة وحذف الطلبية -->
+                            <div class="flex items-center gap-1">
+                                <select onchange="changeOrderStatus('${o.id}', this.value)" class="flex-1 text-[11px] bg-slate-100 border-0 rounded-lg py-2 px-1 focus:ring-1 focus:ring-blue-500 font-semibold text-slate-600">
+                                    <option value="تم الاستلام" ${o.status === "تم الاستلام" ? 'selected' : ''}>تم الاستلام</option>
+                                    <option value="جاري العمل" ${o.status === "جاري العمل" ? 'selected' : ''}>جاري العمل</option>
+                                    <option value="جاهز للتسليم" ${o.status === "جاهز للتسليم" ? 'selected' : ''}>جاهز للتسليم</option>
+                                    <option value="تم التسليم" ${o.status === "تم التسليم" ? 'selected' : ''}>تم التسليم</option>
+                                </select>
+                                
+                                <button onclick="viewReceipt('${o.id}')" title="عرض الفاتورة" class="bg-blue-50 hover:bg-blue-100 text-blue-600 p-2 rounded-lg transition-all text-xs">
+                                    <i class="fa-solid fa-receipt"></i>
+                                </button>
+                                
+                                <button onclick="deleteOrder('${o.id}')" title="حذف الفاتورة" class="bg-red-50 hover:bg-red-100 text-red-500 p-2 rounded-lg transition-all text-xs">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += card;
+            });
+        }
+
+        // تغيير حالة طلب وتحديث الإحصائيات فورياً
+        function changeOrderStatus(orderId, newStatus) {
+            const index = orders.findIndex(o => o.id === orderId);
+            if (index === -1) return;
+
+            orders[index].status = newStatus;
+            localStorage.setItem('pressing_orders', JSON.stringify(orders));
+            
+            showNotification(`تم تحديث حالة الطلب إلى [${newStatus}]`, "info");
+            updateDashboard();
+            renderOrdersList();
+        }
+
+        // حذف فاتورة وطلب
+        function deleteOrder(orderId) {
+            if (confirm("هل أنت متأكد من رغبتك في حذف هذه الفاتورة تماماً من النظام؟")) {
+                orders = orders.filter(o => o.id !== orderId);
+                localStorage.setItem('pressing_orders', JSON.stringify(orders));
+                
+                showNotification("تم حذف الطلب بنجاح", "info");
+                updateDashboard();
+                renderOrdersList();
+            }
+        }
+
+
+        // ================= كود إدارة قائمة الأسعار والتسعير =================
+
+        // بناء قائمة الأسعار وتعديلها في لوحة التحكم
+        function renderPricesTable() {
+            const tbody = document.getElementById('prices-table-body');
+            tbody.innerHTML = '';
+
+            priceList.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-100 hover:bg-slate-50/50 text-xs";
+                tr.innerHTML = `
+                    <td class="p-3 font-bold text-slate-800">${item.name}</td>
+                    <td class="p-3 text-slate-500">${item.category}</td>
+                    <td class="p-3 font-semibold text-slate-700">${item.washPress > 0 ? item.washPress.toFixed(2) + " أوقية" : 'غير مدعوم'}</td>
+                    <td class="p-3 font-semibold text-slate-700">${item.pressOnly > 0 ? item.pressOnly.toFixed(2) + " أوقية" : 'غير مدعوم'}</td>
+                    <td class="p-3 font-semibold text-slate-700">${item.dryClean > 0 ? item.dryClean.toFixed(2) + " أوقية" : 'غير مدعوم'}</td>
+                    <td class="p-3 text-center">
+                        <button onclick="deletePriceItem(${item.id})" class="text-red-500 hover:text-red-700 p-1">
+                            <i class="fa-solid fa-trash"></i> حذف
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // فتح وإغلاق مودال إضافة بند تسعير جديد
+        function openAddPriceModal() {
+            document.getElementById('priceModal').classList.remove('hidden');
+        }
+
+        function closeAddPriceModal() {
+            document.getElementById('priceModal').classList.add('hidden');
+            // تصفير الخانات
+            document.getElementById('add-item-name').value = '';
+            document.getElementById('add-item-p1').value = '';
+            document.getElementById('add-item-p2').value = '';
+            document.getElementById('add-item-p3').value = '';
+        }
+
+        // حفظ وحفظ بند تسعير جديد
+        function saveNewItemPrice() {
+            const name = document.getElementById('add-item-name').value.trim();
+            const category = document.getElementById('add-item-cat').value;
+            const p1 = parseFloat(document.getElementById('add-item-p1').value) || 0;
+            const p2 = parseFloat(document.getElementById('add-item-p2').value) || 0;
+            const p3 = parseFloat(document.getElementById('add-item-p3').value) || 0;
+
+            if (name === '') {
+                showNotification("يرجى ملء اسم الملبس / البند أولاً!", "error");
+                return;
+            }
+
+            if (p1 === 0 && p2 === 0 && p3 === 0) {
+                showNotification("يرجى إضافة سعر خدمة واحدة على الأقل!", "error");
+                return;
+            }
+
+            const newItem = {
+                id: Date.now(),
+                name: name,
+                category: category,
+                washPress: p1,
+                pressOnly: p2,
+                dryClean: p3
+            };
+
+            priceList.push(newItem);
+            localStorage.setItem('pressing_prices', JSON.stringify(priceList));
+
+            showNotification("تمت إضافة الخدمة الجديدة بنجاح لقائمة التسعير!", "success");
+            closeAddPriceModal();
+            renderPricesTable();
+            initPOSGrid(); // تحديث شاشة الكاشير تلقائياً
+        }
+
+        // حذف بند تسعير
+        function deletePriceItem(id) {
+            if (confirm("هل أنت متأكد من رغبتك في إزالة هذا البند من قائمة الأسعار؟")) {
+                priceList = priceList.filter(item => item.id !== id);
+                localStorage.setItem('pressing_prices', JSON.stringify(priceList));
+                renderPricesTable();
+                initPOSGrid();
+                showNotification("تم إزالة البند بنجاح من قائمة الأسعار", "info");
+            }
+        }
+
+
+        // ================= نظام إشعارات بديل للـ Alert =================
+        function showNotification(message, type = "info") {
+            // إنشاء صندوق الإشعار ديناميكياً
+            const notif = document.createElement('div');
+            notif.className = `fixed bottom-4 left-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-white font-bold text-xs transition-all transform translate-y-20 opacity-0 no-print`;
+            
+            let bg = "bg-slate-800";
+            let icon = "fa-info-circle";
+            if (type === "success") { bg = "bg-emerald-600"; icon = "fa-check-circle"; }
+            if (type === "error") { bg = "bg-red-600"; icon = "fa-triangle-exclamation"; }
+
+            notif.classList.add(bg);
+            notif.innerHTML = `<i class="fa-solid ${icon} text-sm"></i> <span>${message}</span>`;
+            
+            document.body.appendChild(notif);
+
+            // تأثير التحريك للداخل
+            setTimeout(() => {
+                notif.classList.remove('translate-y-20', 'opacity-0');
+            }, 100);
+
+            // الاختفاء التلقائي بعد 3 ثوانٍ
+            setTimeout(() => {
+                notif.classList.add('translate-y-20', 'opacity-0');
+                setTimeout(() => {
+                    notif.remove();
+                }, 500);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
